@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Soft Actuators for Adaptable Compression Devices in Deep Vein Thrombosis Treatment · Tuan Minh Tran</title>
+  <meta name="description" content="Bachelor thesis: a closed-loop compression therapy system for the lower leg, with three motor-driven fluid actuators, force feedback, PPG blood-flow sensing and a Bluetooth phone app, built on an ESP32-S3.">
+  <meta name="author" content="Tuan Minh Tran">
+  <link rel="canonical" href="https://minhtt24.github.io/projects/capstone/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Soft Actuators for Adaptable Compression Devices in Deep Vein Thrombosis Treatment · Tuan Minh Tran">
+  <meta property="og:description" content="Bachelor thesis: motor-driven compression braces with force feedback, PPG sensing and a Bluetooth app.">
+  <meta property="og:url" content="https://minhtt24.github.io/projects/capstone/">
+  <meta property="og:image" content="https://minhtt24.github.io/projects/capstone/media/test_bench.jpg">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1113" media="(prefers-color-scheme: dark)">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('theme'); } catch (e) {}
+      if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- ── Navigation ── -->
+  <nav class="navbar" aria-label="Main">
+    <div class="container">
+      <a href="../../" class="nav-brand">Tuan Minh Tran</a>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#demo">Demo</a></li>
+        <li><a href="#concept">Concept</a></li>
+        <li><a href="#hardware">Hardware</a></li>
+        <li><a href="#control">Control</a></li>
+        <li><a href="#firmware">Firmware</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Dark mode" aria-pressed="false">
+          <svg id="iconSun" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364-.707-.707M6.343 6.343l-.707-.707m12.728 0-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/></svg>
+          <svg id="iconMoon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646z"/></svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main" tabindex="-1">
+
+  <!-- ── Project header ── -->
+  <header class="project-hero" id="overview">
+    <div class="container">
+      <a class="back-link" href="../../#projects">← All projects</a>
+      <p class="eyebrow">Bachelor thesis · Mechatronics · Medical devices</p>
+      <h1 class="hero-name">Soft Actuators for Adaptable Compression Devices in Deep Vein Thrombosis Treatment</h1>
+      <p class="hero-lede">A lower-leg compression device in which three motor-driven syringes inflate three leg braces, with force feedback, blood-flow sensing and a Bluetooth phone app to choose the compression level.</p>
+      <dl class="service-list">
+        <dt>Hardware</dt><dd>Novel compression generation design with hydraulic soft actuators, ESP32-S3 on a custom PCB; three DC motors with quadrature encoders and BTS7960 H-bridges driving linear sliders; force, fluid-pressure and PPG sensors</dd>
+        <dt>Software</dt><dd>C++ firmware (Arduino framework, PlatformIO, FreeRTOS tasks), Bluetooth Low Energy, mobile app</dd>
+        <dt>Role</dt><dd>Embedded System Integration, Control Program Development</dd>
+        <dt>Team</dt><dd>Nguyen Huu Doanh, To Dong Anh Khoa, Tran Tuan Minh, Ngo Hai Khanh</dd>
+        <dt>Supervisor</dt><dd>Prof. Thai Mai Thanh</dd>
+        <dt>University</dt><dd>VinUniversity</dd>
+        <dt>Year</dt><dd>2026</dd>
+        <dt>Code</dt><dd><a href="https://github.com/MinhTT2408/Capstone" target="_blank" rel="noopener">github.com/MinhTT2408/Capstone</a></dd>
+      </dl>
+    </div>
+  </header>
+
+    <!-- ── Demo ── -->
+    <section class="section" id="demo">
+      <div class="container">
+        <h2 class="section-title">Demo</h2>
+        <p class="section-intro">The full system on the test bench: connecting the phone app over Bluetooth, live force readings, and the three compression modes.</p>
+        <figure class="research-figure wide-figure">
+          <video class="video-wide" src="media/capstone_demo.mp4" poster="media/capstone_demo.jpg" width="1280" height="720" controls playsinline preload="none" aria-label="Demo video of the compression therapy system"></video>
+          <figcaption>2 min 21 s, with captions. Modes shown: sequential (braces compress one after another, a wave along the limb), uniform (all braces together) and graduated (pressure changing along the limb). Compression type and level can be changed from the app during a session.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ── Concept ── -->
+    <section class="section" id="concept">
+      <div class="container">
+        <h2 class="section-title">Concept</h2>
+        <p>Compression therapy squeezes the lower leg in a controlled sequence to support venous blood flow, and can help treat thrombosis. This system applies <em>gradient pressure</em> with three braces along the leg. Each brace is inflated by fluid pushed from a syringe on a motor-driven linear slider, so the pressure in every brace can be set independently.</p>
+        <p>An ESP32 control board drives the sliders and reads the sensors: a force sensor in each brace, a pressure sensor on the fluid line, and a photoplethysmography (PPG) sensor that tracks blood flow. A phone app connects over Bluetooth to show force and blood flow in real time and to choose the compression sequence and level.</p>
+        <figure class="research-figure wide-figure">
+          <img src="media/system_concept.png" alt="Concept diagram: three braces on the lower leg apply gradient pressure to restore flow in a vein with thrombosis; three linear sliders with syringes inflate the braces; an ESP32 board reads PPG, force and fluid pressure sensors and talks over Bluetooth to a mobile app" width="1600" height="502" loading="lazy">
+          <figcaption>System concept: braces on the leg, linear sliders for volume displacement (one per brace), sensors, the ESP32 control board and the phone app.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ── Hardware ── -->
+    <section class="section" id="hardware">
+      <div class="container">
+        <h2 class="section-title">Test bench</h2>
+        <p>The prototype was built and tested on a bench, with the braces mounted on artificial silicone forms that mimic the human leg.</p>
+        <figure class="research-figure wide-figure">
+          <a href="media/test_bench.jpg" aria-label="Open the full-size test bench photo">
+            <img src="media/test_bench.jpg" alt="Annotated photo of the test bench: three linear sliders with DC motors pushing syringes, three braces on silicone leg forms with embedded force sensors and dual actuators, an inline pressure sensor, the PCB control board, a PPG sensor and a phone running the tracking app" width="1800" height="1008" loading="lazy">
+          </a>
+          <figcaption>The integrated test bench. Select the photo to open it full size.</figcaption>
+        </figure>
+        <ul class="resource-list">
+          <li><strong>Three linear sliders</strong>, each driven by a DC motor, push syringes that move fluid into one brace.</li>
+          <li><strong>Three different braces</strong> on silicone leg forms, each with dual actuators that create the compression force.</li>
+          <li><strong>Piezoelectric force sensors</strong> embedded in the braces and an inline <strong>pressure sensor</strong> on the fluid line.</li>
+          <li>A <strong>PPG sensor</strong> for blood-flow monitoring.</li>
+          <li>A custom <strong>PCB control board</strong> carrying the ESP32-S3, and a phone app for real-time force and PPG tracking.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ── Control ── -->
+    <section class="section" id="control">
+      <div class="container">
+        <h2 class="section-title">Control architecture</h2>
+        <p>Each motor runs a cascaded controller. The patient-facing setting is a force, but the motor can only be commanded in position, so an outer force loop decides <em>how far</em> each slider should travel and an inner position loop makes the motor follow that motion precisely.</p>
+
+        <ol class="flow" aria-label="Control loop, from user input to motor">
+          <li><span class="flow-title">Phone app</span><span class="flow-note">Level <span class="nowrap">1–4</span></span></li>
+          <li><span class="flow-title">Force setpoint</span><span class="flow-note">8, 13, 18 or 25 N</span></li>
+          <li class="flow-loop"><span class="flow-title">Force loop</span><span class="flow-note">Peak force per cycle → travel amplitude, <span class="nowrap">1–6 rev</span></span></li>
+          <li><span class="flow-title">Sine trajectory</span><span class="flow-note">Smooth 5 s compression cycle</span></li>
+          <li class="flow-loop"><span class="flow-title">Position PID · 500 Hz</span><span class="flow-note">Encoder, 8,500 counts/rev → PWM</span></li>
+          <li><span class="flow-title">H-bridge → motor</span><span class="flow-note">20 kHz PWM, slider and syringe</span></li>
+        </ol>
+        <p class="flow-legend">Outlined steps are feedback loops: force sensors close the outer loop, quadrature encoders the inner one.</p>
+
+        <ol class="method-steps">
+            <li>
+              <h3>Outer loop: force</h3>
+              <p>Force is sampled at 50 Hz while a compression cycle runs. After each cycle the peak force is compared with the setpoint, and the next cycle's travel amplitude is adjusted to close the gap, clamped between 1 and 6 motor revolutions. Updating once per cycle keeps every compression a complete, smooth stroke instead of changing it halfway.</p>
+            </li>
+            <li>
+              <h3>Inner loop: position</h3>
+              <p>A PID controller at 500 Hz tracks the sine-shaped position target using the ESP32's hardware pulse counter to decode the quadrature encoder, with anti-windup on the integral term. Each slider also has an interrupt-driven limit sensor.</p>
+            </li>
+            <li>
+              <h3>Compression patterns</h3>
+              <p>Four sequences coordinate the three braces: one brace at a time; two braces together with the third delayed; cascading half-cycles that hold at peak and at rest; and sequential compression followed by simultaneous release. Each brace steps through the same states: idle, compress, hold, release, hold.</p>
+            </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ── Firmware ── -->
+    <section class="section" id="firmware">
+      <div class="container">
+        <h2 class="section-title">Firmware and app link</h2>
+        <p>The firmware is split into small C++ modules (motor driver, encoder, PID, limit sensors, motion patterns, force control, and PPG/Bluetooth/logging), with every pin and gain kept in one configuration header.</p>
+        <ul class="resource-list">
+          <li><strong>Two operating modes.</strong> In session mode the phone app connects over Bluetooth Low Energy and sets the level; without a phone the device runs standalone, with force control or a fixed amplitude.</li>
+          <li><strong>Live data.</strong> PPG readings are streamed to the app during a session, and the app can request the history of past sessions.</li>
+          <li><strong>Session logging.</strong> PPG and compression level are written to an SD card, one file per session, together with a 50 Hz log of the force on all three braces.</li>
+          <li><strong>Both CPU cores in use.</strong> SD-card writing and 50 Hz force logging run as separate FreeRTOS tasks on the ESP32-S3's two cores, so logging runs alongside the control loops.</li>
+        </ul>
+
+        <h3 class="subsection-title results-subtitle">Key figures</h3>
+        <dl class="service-list">
+          <dt>Actuators</dt><dd>3 DC motors on linear sliders, one per brace</dd>
+          <dt>Compression levels</dt><dd>4 levels: 8, 13, 18 and 25 N</dd>
+          <dt>Control rates</dt><dd>Position loop 500 Hz; force sampling 50 Hz</dd>
+          <dt>Encoder resolution</dt><dd>8,500 counts per revolution (about 0.04°)</dd>
+          <dt>Motor drive</dt><dd>BTS7960 H-bridges, 20 kHz, 10-bit PWM</dd>
+          <dt>Sensors</dt><dd>Force (0–100 N), fluid pressure, MAX30105 PPG</dd>
+        </dl>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Footer ── -->
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <h2>Contact</h2>
+        <p><a href="mailto:minhtran24082003@gmail.com">minhtran24082003@gmail.com</a></p>
+        <p>Hanoi, Vietnam</p>
+      </div>
+      <div class="quiet">
+        <h2>Elsewhere</h2>
+        <ul>
+          <li><a href="../../">Home</a></li>
+          <li><a href="../../#projects">All projects</a></li>
+          <li><a href="https://github.com/MinhTT2408/Capstone" target="_blank" rel="noopener">Code on GitHub</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>This site</h2>
+        <p>Last updated December 2026.</p>
+        <p>© 2026 Tuan Minh Tran</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../script.js"></script>
+</body>
+</html>

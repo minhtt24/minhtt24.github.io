@@ -36,9 +36,12 @@
   });
 
   /* ── Animated figures: a still frame for reduced motion or quiet reading ── */
-  const motionToggle = document.getElementById('motionToggle');
+  // Pages without a toggle get a detached stand-in so the code below needs no checks.
+  const motionToggle = document.getElementById('motionToggle') || document.createElement('button');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const figures = [...document.querySelectorAll('.research-figure img[src$=".gif"], .pub-thumb img[src$=".gif"]')];
+  // Only looping clips that start on their own; videos with controls are left to the viewer.
+  const videos = [...document.querySelectorAll('.research-figure video[autoplay]')];
   let paused = store.get('pause-animations') === 'true' || (store.get('pause-animations') === null && reducedMotion.matches);
 
   function updateFigure(img) {
@@ -61,6 +64,7 @@
   function updateMotion() {
     motionToggle.textContent = paused ? 'Play animations' : 'Pause animations';
     figures.forEach(updateFigure);
+    videos.forEach((v) => { if (paused) v.pause(); else v.play().catch(() => { /* autoplay blocked */ }); });
   }
 
   figures.forEach((img) => img.addEventListener('load', () => updateFigure(img)));
@@ -127,6 +131,7 @@
       shown += ok;
     });
     groups.forEach((g) => { g.hidden = !g.querySelector('.pub-item:not([hidden])'); });
+    if (!empty) return;  // page has no publication list
     empty.hidden = shown > 0;
     status.textContent = shown + (shown === 1 ? ' paper shown' : ' papers shown');
     updateActiveNav();
