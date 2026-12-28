@@ -174,6 +174,10 @@
             </div>
             <figcaption>The chamfer loss pulls the points onto the robot's surface. The edge loss keeps neighbouring points together, which is what turns a shape fit into a match.</figcaption>
           </figure>
+          <figure class="research-figure wide-figure" style="margin-top: 2rem">
+            <img src="media/surface_match.webp" alt="Two coloured point clouds in a T-pose, a human on the left and the robot on the right. Matching body parts have the same colours, and lines join points on the head, arms, torso, legs and feet of the two bodies" width="1839" height="848" loading="lazy" style="background: none; border: 0">
+            <figcaption><span class="result-tag">Result</span> The learned match: points on the human body (left) and where each one landed on the robot (right). Matched points have the same colour, and lines join a few of them. Real output for a body shape recovered by FlowHMR. Both bodies are scaled to the same height, and only the points facing the viewer are drawn, out of 4,096.</figcaption>
+          </figure>
         </article>
 
         <article class="stage" id="stage-2">
