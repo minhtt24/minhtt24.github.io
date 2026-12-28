@@ -705,7 +705,7 @@ details > summary:hover { color: var(--heading-blue); }
 .flow-note { font-size: .78rem; line-height: 1.4; color: var(--ink-muted); }
 .flow-legend { font-family: var(--sans); font-size: .8rem; color: var(--ink-muted); margin-bottom: 2rem; }
 
-/* Block diagrams drawn as inline SVG (projects/acp/, video-mocap/, workhorse/). They scroll sideways on narrow screens. */
+/* Block diagrams drawn as inline SVG (projects/acp/, video-mocap/, workhorse/ and publications/soft-compression/). They scroll sideways on narrow screens. */
 .stage { margin-top: 3rem; }
 .stage h3 { font-size: 1.15rem; font-weight: 600; margin-bottom: .5rem; }
 .block-diagram { margin-top: 1.25rem; }

@@ -58,6 +58,7 @@
       <!-- Keep these in sync with the section ids below; sections still inside <template> have no link here. -->
       <ul class="nav-links" id="navLinks">
         <li><a href="#projects">Projects</a></li>
+        <li><a href="#publications">Publications</a></li>
         <li><a href="#experience">Experience</a></li>
       </ul>
       <div class="nav-actions">
@@ -176,16 +177,6 @@
               <a href="projects/cito/">Project page<span class="visually-hidden">: Contact-Implicit Trajectory Optimization</span></a>
             </div>
           </article>
-          <article class="demo-card">
-            <a href="projects/capstone/" class="demo-thumb is-figure" aria-label="Project page: Soft Actuators for Adaptable Compression Devices in Deep Vein Thrombosis Treatment">
-              <img src="projects/capstone/media/system_concept.png" alt="" width="1600" height="502" loading="lazy">
-            </a>
-            <div class="demo-body">
-              <h3>Soft Actuators for Adaptable Compression Devices in Deep Vein Thrombosis Treatment</h3>
-              <p>Bachelor thesis. Motor-driven compression braces for the lower leg with cascaded force and position control, PPG blood-flow sensing and a Bluetooth phone app. ESP32-S3, C++, FreeRTOS.</p>
-              <a href="projects/capstone/">Project page<span class="visually-hidden">: Soft Actuators for Adaptable Compression Devices in Deep Vein Thrombosis Treatment</span></a>
-            </div>
-          </article>
           <!-- To add a project card without a detail page, e.g. a YouTube video: link the thumbnail to the video,
                use https://img.youtube.com/vi/VIDEO_ID/maxresdefault.jpg as the image, and add
                <span class="demo-play"><svg aria-hidden="true" focusable="false"><use href="#ic-play"/></svg></span> inside the link. -->
@@ -283,92 +274,23 @@
     </template>
 
     <!-- ── Publications ── -->
-    <!-- Hidden until filled in: remove the <template> tags around #publications and restore its nav link. -->
-    <template>
     <section class="section" id="publications">
       <div class="container">
         <h2 class="section-title">Publications</h2>
-        <p class="pub-note">* equal contribution. A blue rule marks representative papers. See also <a href="https://scholar.google.com/citations?user=[ID]" target="_blank" rel="noopener">Google Scholar</a>.</p>
-
-        <!-- Filter buttons: data-value must match the words used in each paper's data-topic / data-year. -->
-        <div class="pub-filters" role="group" aria-label="Filter publications">
-          <div class="filter-group" role="group" aria-label="Topic">
-            <span class="filter-label">Topic</span>
-            <button type="button" class="pub-filter-btn" data-kind="topic" data-value="all" aria-pressed="true">All</button>
-            <button type="button" class="pub-filter-btn" data-kind="topic" data-value="topic-a" aria-pressed="false">[Topic A]</button>
-            <button type="button" class="pub-filter-btn" data-kind="topic" data-value="topic-b" aria-pressed="false">[Topic B]</button>
-          </div>
-          <div class="filter-group" role="group" aria-label="Year">
-            <span class="filter-label">Year</span>
-            <button type="button" class="pub-filter-btn" data-kind="year" data-value="all" aria-pressed="true">All</button>
-            <button type="button" class="pub-filter-btn" data-kind="year" data-value="2026" aria-pressed="false">2026</button>
-            <button type="button" class="pub-filter-btn" data-kind="year" data-value="2025" aria-pressed="false">2025</button>
-          </div>
-        </div>
-
-        <div class="pub-year-group" data-year="2026">
-          <h3 class="pub-year">2026</h3>
-          <ol class="pub-list">
-          <!-- "pub-highlight" adds the blue rule for representative papers; drop it for normal ones.
-               data-topic can list several space-separated topics. -->
-          <li class="pub-item pub-highlight" id="pub-example-1" data-year="2026" data-topic="topic-a">
-            <div class="pub-thumb"><img src="images/placeholder.svg" alt="" width="640" height="360" loading="lazy"></div>
+        <!-- Copy the <li> for each new paper. Use pub-status while a paper is submitted or under review, pub-venue once it is accepted. -->
+        <ol class="pub-list">
+          <li class="pub-item" id="pub-soft-compression" data-year="2026" data-topic="control">
+            <div class="pub-thumb"><img src="publications/soft-compression/media/test_bench_thumb.jpg" alt="" width="960" height="540" loading="lazy"></div>
             <div class="pub-body">
-              <h4 class="pub-title"><span class="visually-hidden">Representative paper: </span><a href="https://example.com" target="_blank" rel="noopener">[Paper Title]</a></h4>
-              <p class="pub-authors">[Co-author], <span class="me">[Your Name]</span>, [Co-author]</p>
-              <p class="pub-tldr">[One- or two-sentence TL;DR of the paper.]</p>
-              <div class="pub-meta"><span class="pub-venue">[Venue 2026]</span><span class="pub-links"><a href="https://arxiv.org/abs/[id]" target="_blank" rel="noopener">arXiv</a><a href="https://github.com/[repo]" target="_blank" rel="noopener">Code</a><a href="https://example.com" target="_blank" rel="noopener">Project page</a></span></div>
-              <details class="bib"><summary>BibTeX</summary><pre>@inproceedings{key2026,
-  title     = {[Paper Title]},
-  author    = {[Last, First and Last, First]},
-  booktitle = {[Venue]},
-  year      = {2026}
-}</pre></details>
+              <h3 class="pub-title"><a href="publications/soft-compression/">A Jellyfish-Inspired Soft Hydraulic System with Optimized Compliant Transmission for Programmable Limb Compression</a></h3>
+              <p class="pub-authors">Dong Anh Khoa To, <span class="me">Tuan Minh Tran</span>, Quang Minh Luu, Huu Doanh Nguyen, Hai Khanh Ngo, Duc Tu Vu, Ahmad Hajjar, Sam Altnji, Mai Thanh Thai</p>
+              <p class="pub-tldr">Three soft, water-driven braces squeeze the leg to a chosen force and rhythm. I was in charge of the whole control system: fast position control, force correction after every squeeze, and the timing of the three braces.</p>
+              <div class="pub-meta"><span class="pub-status">Submitted (2026)</span><span class="pub-links"><a href="publications/soft-compression/">Control system and results</a></span></div>
             </div>
           </li>
-          <li class="pub-item" id="pub-example-2" data-year="2026" data-topic="topic-b">
-            <div class="pub-thumb"><img src="images/placeholder.svg" alt="" width="640" height="360" loading="lazy"></div>
-            <div class="pub-body">
-              <h4 class="pub-title"><a href="https://example.com" target="_blank" rel="noopener">[Paper Title]</a></h4>
-              <p class="pub-authors"><span class="me">[Your Name]</span>, [Co-author]</p>
-              <p class="pub-tldr">[TL;DR.]</p>
-              <!-- Use pub-status instead of pub-venue for preprints / under review. -->
-              <div class="pub-meta"><span class="pub-status">Under review (2026)</span><span class="pub-links"><a href="https://arxiv.org/abs/[id]" target="_blank" rel="noopener">arXiv</a></span></div>
-              <details class="bib"><summary>BibTeX</summary><pre>@misc{key2026b,
-  title  = {[Paper Title]},
-  author = {[Last, First and Last, First]},
-  year   = {2026}
-}</pre></details>
-            </div>
-          </li>
-          </ol>
-        </div>
-
-        <div class="pub-year-group" data-year="2025">
-          <h3 class="pub-year">2025</h3>
-          <ol class="pub-list">
-          <li class="pub-item" id="pub-example-3" data-year="2025" data-topic="topic-a topic-b">
-            <div class="pub-thumb"><img src="images/placeholder.svg" alt="" width="640" height="360" loading="lazy"></div>
-            <div class="pub-body">
-              <h4 class="pub-title"><a href="https://example.com" target="_blank" rel="noopener">[Paper Title]</a></h4>
-              <p class="pub-authors">[Co-author], <span class="me">[Your Name]</span></p>
-              <p class="pub-tldr">[TL;DR.]</p>
-              <div class="pub-meta"><span class="pub-venue">[Venue 2025]</span><span class="pub-links"><a href="https://doi.org/[doi]" target="_blank" rel="noopener">DOI</a></span></div>
-              <details class="bib"><summary>BibTeX</summary><pre>@article{key2025,
-  title   = {[Paper Title]},
-  author  = {[Last, First and Last, First]},
-  journal = {[Journal]},
-  year    = {2025}
-}</pre></details>
-            </div>
-          </li>
-          </ol>
-        </div>
-        <p class="pub-empty" id="pubEmpty" hidden>No papers match both filters.</p>
-        <p class="visually-hidden" id="pubStatus" role="status"></p>
+        </ol>
       </div>
     </section>
-    </template>
 
     <!-- ── People ── -->
     <!-- Hidden until filled in: remove the <template> tags around #people and restore its nav link. -->
@@ -457,7 +379,7 @@
             <div class="timeline-content">
               <h3>B.Sc. in Mechanical Engineering</h3>
               <div class="timeline-org">VinUniversity</div>
-              <div class="timeline-desc"><p>Thesis: <a href="projects/capstone/">Soft Actuators for Adaptable Compression Devices in Deep Vein Thrombosis Treatment</a>, supervised by Prof. Thai Mai Thanh.</p></div>
+              <div class="timeline-desc"><p>Thesis: <a href="publications/soft-compression/#thesis">Soft Actuators for Adaptable Compression Devices in Deep Vein Thrombosis Treatment</a>, supervised by Prof. Thai Mai Thanh. Extended into a <a href="#pub-soft-compression">submitted paper</a>.</p></div>
             </div>
           </li>
         </ol>

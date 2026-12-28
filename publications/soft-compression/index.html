@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A Jellyfish-Inspired Soft Hydraulic System for Programmable Limb Compression · Tuan Minh Tran</title>
+  <meta name="description" content="Control system for a soft hydraulic compression device: a 500 Hz position loop and a once-per-squeeze force loop coordinate three leg braces. Submitted paper by Tuan Minh Tran and co-authors.">
+  <meta name="author" content="Tuan Minh Tran">
+  <link rel="canonical" href="https://minhtt24.github.io/publications/soft-compression/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="A Jellyfish-Inspired Soft Hydraulic System for Programmable Limb Compression · Tuan Minh Tran">
+  <meta property="og:description" content="Two-speed force and position control for three soft, water-driven leg braces.">
+  <meta property="og:url" content="https://minhtt24.github.io/publications/soft-compression/">
+  <meta property="og:image" content="https://minhtt24.github.io/publications/soft-compression/media/test_bench_thumb.jpg">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1113" media="(prefers-color-scheme: dark)">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('theme'); } catch (e) {}
+      if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- ── Navigation ── -->
+  <nav class="navbar" aria-label="Main">
+    <div class="container">
+      <a href="../../" class="nav-brand">Tuan Minh Tran</a>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#control">Control system</a></li>
+        <li><a href="#results">Results</a></li>
+        <li><a href="#thesis">Thesis</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Dark mode" aria-pressed="false">
+          <svg id="iconSun" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364-.707-.707M6.343 6.343l-.707-.707m12.728 0-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/></svg>
+          <svg id="iconMoon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646z"/></svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main" tabindex="-1">
+
+  <!-- ── Header ── -->
+  <header class="project-hero" id="overview">
+    <div class="container">
+      <a class="back-link" href="../../#publications">← Publications</a>
+      <p class="eyebrow">Submitted paper · Control · Medical devices</p>
+      <h1 class="hero-name">A Jellyfish-Inspired Soft Hydraulic System with Optimized Compliant Transmission for Programmable Limb Compression</h1>
+      <p class="hero-lede">Three soft, water-driven braces squeeze the leg in a set rhythm, to help keep blood moving in people who cannot walk. I was in charge of the whole control system, which makes each brace press with the chosen force at the right moment.</p>
+      <dl class="service-list">
+        <dt>My role</dt><dd>The whole control system</dd>
+        <dt>Authors</dt><dd>Dong Anh Khoa To, <strong>Tuan Minh Tran</strong>, Quang Minh Luu, Huu Doanh Nguyen, Hai Khanh Ngo, Duc Tu Vu, Ahmad Hajjar, Sam Altnji, Mai Thanh Thai (corresponding author)</dd>
+        <dt>Status</dt><dd>Submitted for publication, not yet peer reviewed</dd>
+        <dt>Hardware</dt><dd>ESP32-S3 on a custom circuit board; three 24 V DC motors with encoders, each driving a syringe through a lead screw; a thin-film force sensor in each brace</dd>
+        <dt>Software</dt><dd>C++ firmware, Bluetooth Low Energy phone app</dd>
+        <dt>Started as</dt><dd>My <a href="#thesis">bachelor thesis</a> at VinUniversity</dd>
+        <dt>Year</dt><dd>2026</dd>
+      </dl>
+    </div>
+  </header>
+
+    <!-- ── Control system ── -->
+    <section class="section" id="control">
+      <div class="container">
+        <h2 class="section-title">Control system</h2>
+        <p>Each brace is tightened by water-filled actuators. A motor pulls a syringe, the actuators shorten, and the brace squeezes. The user chooses a force, but a motor can only be told how far to move. The distance needed for a given force also changes over time, because the actuators, the brace and the limb all give and slowly relax.</p>
+        <p>The controller handles this with two loops running at very different speeds. A fast loop makes the motor move as asked. A slow loop checks the force after every squeeze and corrects the next one.</p>
+
+        <!-- Inline SVG so it follows the light/dark theme. Styles: .block-diagram in styles.css. -->
+        <figure class="research-figure block-diagram">
+          <div class="diagram-scroll" tabindex="0" role="region" aria-label="Control system diagram">
+            <svg viewBox="0 0 1000 304" role="img" aria-label="Block diagram. The phone app sends a target force to force control, which runs once per squeeze and sends a stroke length to position control, which runs 500 times a second. Position control drives the motor and syringe, which tighten the brace. An encoder on the motor feeds position control, and a thin-film force sensor in the brace feeds force control.">
+              <defs>
+                <marker id="sc-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker>
+                <marker id="sc-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="B" d="M0 0L10 5L0 10z"/></marker>
+                <marker id="sc-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="R" d="M0 0L10 5L0 10z"/></marker>
+              </defs>
+              <rect x="206" y="26" width="446" height="166" rx="4" style="fill: var(--paper-soft)"/>
+              <text class="h" x="222" y="52">ESP32-S3 controller</text>
+              <text class="s sm" x="980" y="52" text-anchor="end">one set for each of the three braces</text>
+
+              <rect class="box" x="8" y="84" width="112" height="72"/>
+              <text class="h" x="64" y="115" text-anchor="middle">Phone app</text>
+              <text class="s sm" x="64" y="136" text-anchor="middle">mode, level</text>
+
+              <rect class="R" x="226" y="84" width="150" height="72"/>
+              <text class="h on" x="301" y="115" text-anchor="middle">Force control</text>
+              <text class="on sm" x="301" y="136" text-anchor="middle">once per squeeze</text>
+
+              <rect class="B" x="480" y="84" width="152" height="72"/>
+              <text class="h on" x="556" y="115" text-anchor="middle">Position control</text>
+              <text class="on sm" x="556" y="136" text-anchor="middle">500 times a second</text>
+
+              <rect class="box" x="718" y="84" width="140" height="72"/>
+              <text class="h" x="788" y="115" text-anchor="middle">Motor, syringe</text>
+              <text class="s sm" x="788" y="136" text-anchor="middle">lead screw</text>
+
+              <rect class="box" x="912" y="84" width="80" height="72"/>
+              <text class="h" x="952" y="115" text-anchor="middle">Brace</text>
+              <text class="s sm" x="952" y="136" text-anchor="middle">on limb</text>
+
+              <path class="ln" d="M120 120H224" marker-end="url(#sc-k)"/>
+              <text class="sm" x="163" y="110" text-anchor="middle">target</text>
+              <text class="sm" x="163" y="140" text-anchor="middle">force</text>
+              <path class="ln" d="M376 120H478" marker-end="url(#sc-k)"/>
+              <text class="sm" x="426" y="110" text-anchor="middle">stroke</text>
+              <text class="s sm" x="426" y="140" text-anchor="middle">5–30 mm</text>
+              <path class="ln" d="M632 120H716" marker-end="url(#sc-k)"/>
+              <text class="sm" x="684" y="110" text-anchor="middle">PWM</text>
+              <path class="ln" d="M858 120H910" marker-end="url(#sc-k)"/>
+              <text class="sm" x="883" y="110" text-anchor="middle">water</text>
+
+              <path class="ln bl" d="M788 156V216H556V158" marker-end="url(#sc-b)"/>
+              <text class="B sm" x="672" y="236" text-anchor="middle">encoder: motor position</text>
+              <path class="ln rl" d="M952 156V270H301V158" marker-end="url(#sc-r)"/>
+              <text class="R sm" x="626" y="291" text-anchor="middle">thin-film sensor: peak force of each squeeze</text>
+            </svg>
+          </div>
+          <figcaption>The two control loops. Blue: fast position loop. Red: slow force loop. Redrawn from the paper's control diagram.</figcaption>
+        </figure>
+
+        <ol class="method-steps" style="margin-top: 2rem">
+            <li>
+              <h3>Position loop, 500 times a second</h3>
+              <p>A PD controller makes the motor follow a smooth sine-shaped stroke. An encoder with 8,500 counts per turn measures where the motor is.</p>
+            </li>
+            <li>
+              <h3>Force loop, once per squeeze</h3>
+              <p>The sensor is read 200 times a second and filtered, and the peak force of each squeeze is compared with the target. The next stroke then changes by 0.15 motor turns for every newton of error, and always stays between 5 and 30 mm. Correcting only once per squeeze cancels slow drift without shaking the soft contact or passing sensor noise to the motors.</p>
+            </li>
+            <li>
+              <h3>Timing of the three braces</h3>
+              <p>Each brace has its own five-state machine that covers homing, compression, hold and release. None of them blocks the others, so the braces can squeeze together or one after another.</p>
+            </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ── Results ── -->
+    <section class="section" id="results">
+      <div class="container">
+        <h2 class="section-title">Results</h2>
+        <h3 class="subsection-title">Force control in three modes</h3>
+        <p>The braces were mounted on separate silicone cylinders that stand in for the limb, and the target was raised from 14 to 20 N during each run. Across all modes, braces and targets, the error in peak force (RMSE) was between 0.47 and 2.16 N.</p>
+        <div class="motion-grid" style="margin-top: 1.5rem">
+          <figure class="research-figure">
+            <a href="media/mode_sequential.png" aria-label="Open the sequential compression figure full size"><img src="media/mode_sequential.png" alt="Sequential mode: leg drawings with one brace squeezing at a time, above a plot of measured force in which the three braces peak in turn, first near 14 N and then near 20 N" width="430" height="686" loading="lazy"></a>
+            <figcaption><strong>Sequential.</strong> One brace at a time, moving up the leg. Peak error 0.79–0.97 N at 14 N and 0.47–1.46 N at 20 N.</figcaption>
+          </figure>
+          <figure class="research-figure">
+            <a href="media/mode_uniform.png" aria-label="Open the uniform compression figure full size"><img src="media/mode_uniform.png" alt="Uniform mode: leg drawings with all braces squeezing and releasing together, above a plot of measured force in which the three braces rise and fall together" width="430" height="686" loading="lazy"></a>
+            <figcaption><strong>Uniform.</strong> All three braces together. Peak error 0.50–1.35 N at 14 N and 0.57–2.16 N at 20 N.</figcaption>
+          </figure>
+          <figure class="research-figure">
+            <a href="media/mode_graduated.png" aria-label="Open the graduated compression figure full size"><img src="media/mode_graduated.png" alt="Graduated mode: leg drawings with braces joining one by one and holding, above a plot of measured force in which the braces rise in turn and release together" width="430" height="686" loading="lazy"></a>
+            <figcaption><strong>Graduated.</strong> The braces join one by one and hold, then all release. Peak error 1.07–1.47 N at 14 N and 0.58–0.95 N at 20 N.</figcaption>
+          </figure>
+        </div>
+        <p class="flow-legend" style="margin: 1rem 0 0">Top: orange braces are squeezing. Bottom: measured force of each brace, with the target as a dashed line. Figures from the submitted manuscript.</p>
+
+        <h3 class="subsection-title" style="margin-top: 2.5rem">Position tracking under load</h3>
+        <p>With the actuators pressurized against the silicone limb, the syringe followed slow strokes almost perfectly. The error grew at one stroke per second, where the motors and the water flow reach their limits.</p>
+        <dl class="service-list" style="margin-top: 1rem; max-width: 44rem">
+          <dt>0.2 strokes/s</dt><dd>0.06 mm error (RMSE), almost the same as with no load</dd>
+          <dt>0.5 strokes/s</dt><dd>0.27 mm</dd>
+          <dt>1 stroke/s</dt><dd>3.36 mm</dd>
+        </dl>
+
+        <h3 class="subsection-title" style="margin-top: 2.5rem">Limits</h3>
+        <p>These are bench tests on silicone, not on people. Each sensor measures force at one spot under its brace. During a hold the controller keeps the position, not the force, so the force still varies a little.</p>
+      </div>
+    </section>
+
+    <!-- ── Thesis ── -->
+    <section class="section" id="thesis">
+      <div class="container">
+        <h2 class="section-title">Where it started: my bachelor thesis</h2>
+        <p>The paper extends my capstone project at VinUniversity, <em>Soft Actuators for Adaptable Compression Devices in Deep Vein Thrombosis Treatment</em>. I worked on it with Huu Doanh Nguyen, Dong Anh Khoa To and Hai Khanh Ngo, supervised by Prof. Mai Thanh Thai. The thesis firmware is <a href="https://github.com/MinhTT2408/Capstone" target="_blank" rel="noopener">on GitHub</a>.</p>
+        <figure class="research-figure wide-figure">
+          <video class="video-wide" src="media/capstone_demo.mp4" poster="media/capstone_demo.jpg" width="1280" height="720" controls playsinline preload="none" aria-label="Thesis demo: three motor-driven syringes tighten three braces on silicone forms while a phone app shows the measured force"></video>
+          <figcaption>Thesis demo, 2 min 21 s, with captions: the phone app, live force readings and the three modes. The video describes graduated mode as a force that changes along the limb. In the paper's tests all braces share one target and only the timing differs.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Footer ── -->
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <h2>Contact</h2>
+        <p><a href="mailto:minhtran24082003@gmail.com">minhtran24082003@gmail.com</a></p>
+        <p>Hanoi, Vietnam</p>
+      </div>
+      <div class="quiet">
+        <h2>Elsewhere</h2>
+        <ul>
+          <li><a href="../../">Home</a></li>
+          <li><a href="../../#publications">Publications</a></li>
+          <li><a href="../../#projects">Projects</a></li>
+          <li><a href="https://github.com/MinhTT2408/Capstone" target="_blank" rel="noopener">Thesis code on GitHub</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>This site</h2>
+        <p>Last updated December 2026.</p>
+        <p>© 2026 Tuan Minh Tran</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../script.js"></script>
+</body>
+</html>
