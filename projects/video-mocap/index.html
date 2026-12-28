@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Video Motion Capture and Robot Retargeting · Tuan Minh Tran</title>
+  <meta name="description" content="Turning an ordinary video into humanoid robot motion: 3D motion capture from a single camera with FlowHMR, then surface-based retargeting to the robot with UMR.">
+  <meta name="author" content="Tuan Minh Tran">
+  <link rel="canonical" href="https://minhtt24.github.io/projects/video-mocap/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Video Motion Capture and Robot Retargeting · Tuan Minh Tran">
+  <meta property="og:description" content="From an ordinary video to humanoid robot motion: motion capture from one camera, then retargeting by matching body surfaces.">
+  <meta property="og:url" content="https://minhtt24.github.io/projects/video-mocap/">
+  <meta property="og:image" content="https://minhtt24.github.io/projects/video-mocap/media/retarget_robot.jpg">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1113" media="(prefers-color-scheme: dark)">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('theme'); } catch (e) {}
+      if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- ── Navigation ── -->
+  <nav class="navbar" aria-label="Main">
+    <div class="container">
+      <a href="../../" class="nav-brand">Tuan Minh Tran</a>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#pipeline">Pipeline</a></li>
+        <li><a href="#capture">Motion capture</a></li>
+        <li><a href="#retargeting">Retargeting</a></li>
+        <li><a href="#stage-1">Stage 1</a></li>
+        <li><a href="#stage-2">Stage 2</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Dark mode" aria-pressed="false">
+          <svg id="iconSun" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364-.707-.707M6.343 6.343l-.707-.707m12.728 0-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/></svg>
+          <svg id="iconMoon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646z"/></svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main" tabindex="-1">
+
+  <!-- ── Project header ── -->
+  <header class="project-hero" id="overview">
+    <div class="container">
+      <a class="back-link" href="../../#projects">← All projects</a>
+      <p class="eyebrow">Project · Motion capture · Retargeting · Humanoids</p>
+      <h1 class="hero-name">Video Motion Capture and Robot Retargeting</h1>
+      <p class="hero-lede">Turning an ordinary video of a person into motion a humanoid robot can follow. One model recovers the 3D body motion from the video, and a second step transfers it to the robot by matching body surfaces instead of joints.</p>
+      <dl class="service-list">
+        <dt>Input</dt><dd>Single-camera video, with no suit or markers</dd>
+        <dt>Output</dt><dd>Joint motion for a 23-joint humanoid, in Mjlab's motion format</dd>
+        <dt>Built on</dt><dd><a href="https://arxiv.org/abs/2610.03691" target="_blank" rel="noopener">FlowHMR</a> (Wang et al., 2026) and <a href="https://arxiv.org/abs/2609.02134" target="_blank" rel="noopener">UMR</a> (Cao et al., 2026)</dd>
+        <dt>Tools</dt><dd>PyTorch, MuJoCo, Clarabel, Mjlab</dd>
+        <!-- TODO: add <dt>Role</dt><dd>…</dd> (and collaborators, if any). -->
+        <dt>Year</dt><dd>2026</dd>
+      </dl>
+      <figure class="research-figure wide-figure">
+        <video style="aspect-ratio: 1280 / 412" src="media/retarget_robot.mp4" poster="media/retarget_robot.jpg" width="1280" height="412" controls muted loop playsinline preload="none" aria-label="Left: three people dancing in a studio. Right: a humanoid robot model performing the same dance"></video>
+        <figcaption>Dance video (left) and the motion retargeted to the robot (right). One-minute excerpt, no sound.</figcaption>
+      </figure>
+    </div>
+  </header>
+
+    <!-- ── Pipeline ── -->
+    <section class="section" id="pipeline">
+      <div class="container">
+        <h2 class="section-title">From video to robot motion</h2>
+        <p>Training a humanoid to move like a person needs reference motions, and motion capture studios are slow and expensive. Video is everywhere, but it only shows a flat image of a human body, not joint angles for a robot. This project connects two recent methods to close that gap.</p>
+        <ol class="flow" aria-label="Pipeline, from video to robot motion">
+          <li><span class="flow-title">Video</span><span class="flow-note">One camera, 30 frames per second</span></li>
+          <li class="flow-loop"><span class="flow-title">FlowHMR</span><span class="flow-note">Recovers 3D body motion</span></li>
+          <li><span class="flow-title">Conversion</span><span class="flow-note">Body format, body shape, ground height</span></li>
+          <li class="flow-loop"><span class="flow-title">UMR</span><span class="flow-note">Matches the human and robot surfaces</span></li>
+          <li><span class="flow-title">Robot motion</span><span class="flow-note">Joint and body positions and velocities</span></li>
+        </ol>
+        <p class="flow-legend">Outlined steps are the published methods. The steps between and after them connect the methods to each other and to robot training.</p>
+        <p>The two methods describe the body differently: FlowHMR produces an SMPL-H body and UMR is given an SMPL-X one. The conversion step rearranges the joints, fits an SMPL-X body shape to the captured bone lengths and places the body on the ground. After retargeting, the export adds velocities in Mjlab's motion format, so the result can be used as a reference for training a motion tracking policy.</p>
+      </div>
+    </section>
+
+    <!-- ── Motion capture ── -->
+    <section class="section" id="capture">
+      <div class="container">
+        <h2 class="section-title">Motion capture from video</h2>
+        <p>A single camera cannot measure depth, so many body motions fit the same video. FlowHMR therefore treats motion capture as generation: a flow-matching model, guided by the video, generates the 3D motion. It was then trained further with two rewards, one for matching the video and one for motions that a physics-based controller can actually follow.</p>
+        <figure class="research-figure wide-figure">
+          <video style="aspect-ratio: 1280 / 360" src="media/mocap_human.mp4" poster="media/mocap_human.jpg" width="1280" height="360" controls muted loop playsinline preload="none" aria-label="Left: three people dancing in a studio. Right: the 3D human body recovered from the video, on a checkered floor"></video>
+          <figcaption>Dance video (left) and the body motion recovered by FlowHMR (right). This clip and the robot clip above are separate captures of the same video, so their poses differ in places.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ── Retargeting ── -->
+    <section class="section" id="retargeting">
+      <div class="container">
+        <h2 class="section-title">Retargeting by surface, not skeleton</h2>
+        <p>Most retargeting methods pair human joints with robot joints by hand, for every new robot. Joint centres also say nothing about how thick a body is, so contact with the floor or an object is easily lost. UMR instead learns which point on the robot's outer surface corresponds to each point on the human's, then finds the robot pose that puts those points in the same places.</p>
+
+        <!-- Diagrams: inline SVG so they follow the light/dark theme. Styles: .block-diagram in styles.css. -->
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><marker id="umr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs></svg>
+        <figure class="research-figure block-diagram diagram-medium">
+            <div class="diagram-scroll" tabindex="0" role="region" aria-label="Why surfaces diagram">
+<svg viewBox="0 0 760 244" role="img" aria-label="Matching wrist centres pushes a thicker robot hand into the box; matching palm points keeps it resting on the box">
+<text class="b" x="10" y="20">Match joint centres</text><text class="b" x="400" y="20">Match surface points</text>
+<g><rect class="sf" x="150" y="150" width="200" height="66"/><text x="250" y="206" text-anchor="middle" class="m">object</text>
+<rect x="30" y="98" width="270" height="78" rx="16" fill="none" stroke="var(--ink)" stroke-width="1.8"/><path d="M150 150H300V160A16 16 0 0 1 284 176H150z" fill="var(--diagram-red)" opacity=".75"/>
+<rect x="30" y="124" width="250" height="26" rx="13" fill="var(--diagram-blue)" opacity=".28"/><circle cx="90" cy="137" r="6" class="ac"/><path class="ln" d="M90 131V72" stroke-dasharray="3 3"/><text x="98" y="72">shared wrist centre</text><text x="306" y="136" class="m">robot</text><text x="150" y="232" style="fill:var(--diagram-red)">robot hand sinks into the object</text></g>
+<g><rect class="sf" x="540" y="150" width="200" height="66"/><text x="640" y="206" text-anchor="middle" class="m">object</text>
+<rect x="420" y="72" width="270" height="78" rx="16" fill="none" stroke="var(--ink)" stroke-width="1.8"/><rect x="420" y="124" width="250" height="26" rx="13" fill="var(--diagram-blue)" opacity=".28"/>
+<g class="ac"><circle cx="560" cy="150" r="5"/><circle cx="590" cy="150" r="5"/><circle cx="620" cy="150" r="5"/><circle cx="650" cy="150" r="5"/></g><text x="696" y="108" class="m">robot</text><text x="436" y="142" class="m">human</text><text x="540" y="232">shared palm points, contact kept</text></g>
+</svg>
+            </div>
+            <figcaption>Sketch: the same human hand (blue) and a thicker robot hand (outline). Matching wrist centres pushes the robot into the object. Matching palm points keeps the contact.</figcaption>
+          </figure>
+
+        <article class="stage" id="stages">
+          <h3>Two stages</h3>
+          <p>The surface match is learned once for each pair of human body shape and robot. Every new clip then reuses it.</p>
+          <figure class="research-figure block-diagram diagram-medium">
+            <div class="diagram-scroll" tabindex="0" role="region" aria-label="Two-stage diagram">
+<svg viewBox="0 0 760 480" role="img" aria-label="Stage 1 samples both bodies, fits a network and writes a slot file. Stage 2 uses that file to move human points with the clip and solve the robot pose per frame">
+<rect class="sf" width="760" height="200" rx="8"/><rect class="sf" y="250" width="760" height="230" rx="8"/>
+<text class="b" x="16" y="28">Stage 1: once per human shape and robot</text><text class="b" x="16" y="278">Stage 2: every motion clip</text>
+<g class="bx"><rect x="16" y="50" width="150" height="54" rx="6"/><rect x="16" y="124" width="150" height="54" rx="6"/><rect x="210" y="76" width="150" height="76" rx="6"/><rect x="404" y="76" width="150" height="76" rx="6"/><rect x="16" y="308" width="150" height="76" rx="6"/><rect x="210" y="308" width="150" height="76" rx="6"/><rect x="404" y="308" width="150" height="76" rx="6"/><rect x="598" y="308" width="146" height="76" rx="6"/></g>
+<rect class="ac" x="598" y="76" width="146" height="76" rx="6"/><rect class="ac" x="598" y="422" width="146" height="44" rx="6"/>
+<g text-anchor="middle"><text class="b" x="91" y="73">Human mesh</text><text class="m" x="91" y="92">canonical T-pose</text><text class="b" x="91" y="147">Robot model</text><text class="m" x="91" y="166">MJCF set to T-pose</text>
+<text class="b" x="285" y="101">Sample points</text><text class="m" x="285" y="121">4,096 on each body,</text><text class="m" x="285" y="138">robot exterior only</text>
+<text class="b" x="479" y="101">Fit network</text><text class="m" x="479" y="121">PointNet + MLP,</text><text class="m" x="479" y="138">500 epochs</text>
+<text class="b w" x="671" y="101">Slot file</text><text class="w" x="671" y="121">slot i is the same</text><text class="w" x="671" y="138">place on both</text>
+<text class="b" x="91" y="333">Motion clip</text><text class="m" x="91" y="353">SMPL-X, SOMA,</text><text class="m" x="91" y="370">FBX, character</text>
+<text class="b" x="285" y="333">Move human slots</text><text class="m" x="285" y="353">with the posed mesh,</text><text class="m" x="285" y="370">at robot scale</text>
+<text class="b" x="479" y="333">Solve the pose</text><text class="m" x="479" y="353">constrained least</text><text class="m" x="479" y="370">squares, per frame</text>
+<text class="b" x="671" y="333">Clean up</text><text class="m" x="671" y="353">choose direction,</text><text class="m" x="671" y="370">smooth over time</text>
+<text class="b w" x="671" y="449">Robot trajectory</text><text class="m" x="479" y="430">previous pose</text></g>
+<path class="ln" marker-end="url(#umr-arrow)" d="M166 77L208 100"/><path class="ln" marker-end="url(#umr-arrow)" d="M166 151L208 128"/><path class="ln" marker-end="url(#umr-arrow)" d="M360 114H402"/><path class="ln" marker-end="url(#umr-arrow)" d="M554 114H596"/><path class="ln" marker-end="url(#umr-arrow)" d="M166 346H208"/><path class="ln" marker-end="url(#umr-arrow)" d="M360 346H402"/><path class="ln" marker-end="url(#umr-arrow)" d="M554 346H596"/><path class="ln" marker-end="url(#umr-arrow)" d="M671 384V420"/><path class="ln" marker-end="url(#umr-arrow)" d="M520 384V412H438V386"/>
+<path class="ln" marker-end="url(#umr-arrow)" d="M671 152V222H285V306"/><path class="ln" marker-end="url(#umr-arrow)" d="M479 222V306"/><text class="m" x="293" y="242">bound to mesh triangles</text><text class="m" x="487" y="242">bound to robot links</text>
+</svg>
+            </div>
+            <figcaption>The slot file, the list of matched points, is the only link between the stages. A new clip skips Stage 1; a new robot or body shape repeats it.</figcaption>
+          </figure>
+        </article>
+
+        <article class="stage" id="stage-1">
+          <h3>Stage 1: Match the surfaces</h3>
+          <p>Both bodies are put in a T-pose and scaled to the same height. A network then bends the human point cloud into the shape of the robot. Each point keeps its number as it moves, so the place where it lands on the robot is its match.</p>
+          <figure class="research-figure block-diagram diagram-medium">
+            <div class="diagram-scroll" tabindex="0" role="region" aria-label="Stage 1 diagram">
+<svg viewBox="0 0 760 346" role="img" aria-label="Encoder, max pooling and decoder produce offsets that are added to the human template to rebuild the input cloud in template order">
+<g class="bx"><rect x="526" y="212" width="128" height="60" rx="6"/><rect x="10" y="73" width="116" height="64" rx="6"/><rect x="430" y="73" width="112" height="64" rx="6"/><rect x="634" y="73" width="118" height="64" rx="6"/></g>
+<g class="sf" stroke="var(--ink)"><rect x="156" y="87" width="22" height="36"/><rect x="186" y="80" width="22" height="50"/><rect x="216" y="69" width="22" height="72"/><rect x="246" y="59" width="22" height="92"/><rect x="350" y="73" width="22" height="64"/><rect x="382" y="73" width="22" height="64"/></g><rect class="ac" x="308" y="59" width="16" height="92"/>
+<g text-anchor="middle"><text class="b" x="68" y="100">Input cloud X</text><text class="m" x="68" y="120">4,096 × 3, shuffled</text><text class="b" x="212" y="40">Per-point encoder</text><text class="m" x="167" y="172">64</text><text class="m" x="197" y="172">128</text><text class="m" x="227" y="172">512</text><text class="m" x="257" y="172">1024</text><text class="b" x="316" y="40">Latent</text><text class="m" x="316" y="172">1024</text><text class="b" x="389" y="40">Decoder</text><text class="m" x="361" y="172">512</text><text class="m" x="393" y="172">512</text><text class="b" x="486" y="100">Offsets d</text><text class="m" x="486" y="120">4,096 × 3</text><text class="b" x="693" y="100">Rebuilt cloud</text><text class="m" x="693" y="120">template order</text><text class="b" x="590" y="238">Human template</text><text class="m" x="590" y="257">fixed, sorted once</text><text x="288" y="97" class="m">max</text></g>
+<path class="ln" marker-end="url(#umr-arrow)" d="M126 105H154"/><path class="ln" marker-end="url(#umr-arrow)" d="M268 105H306"/><path class="ln" marker-end="url(#umr-arrow)" d="M324 105H348"/><path class="ln" marker-end="url(#umr-arrow)" d="M404 105H428"/><path class="ln" marker-end="url(#umr-arrow)" d="M542 105H574"/><path class="ln" marker-end="url(#umr-arrow)" d="M606 105H632"/>
+<circle class="bx" cx="590" cy="105" r="15"/><path class="ln" d="M583 105H597M590 98V112"/><path class="ln" marker-end="url(#umr-arrow)" d="M590 212V122"/>
+<rect x="330" y="212" width="172" height="40" rx="20" fill="none" stroke="var(--diagram-blue)" stroke-width="1.6"/><text x="416" y="237" text-anchor="middle">Edge loss: smooth offsets</text><path class="ln" marker-end="url(#umr-arrow)" d="M486 137V210"/>
+<rect x="280" y="296" width="222" height="40" rx="20" fill="none" stroke="var(--diagram-blue)" stroke-width="1.6"/><text x="391" y="321" text-anchor="middle">Chamfer loss: shapes agree</text><path class="ln" marker-end="url(#umr-arrow)" d="M68 137V316H278"/><path class="ln" marker-end="url(#umr-arrow)" d="M712 137V316H504"/>
+</svg>
+            </div>
+            <figcaption>The chamfer loss pulls the points onto the robot's surface. The edge loss keeps neighbouring points together, which is what turns a shape fit into a match.</figcaption>
+          </figure>
+        </article>
+
+        <article class="stage" id="stage-2">
+          <h3>Stage 2: Solve the robot pose</h3>
+          <p>For every frame, a solver adjusts the joint angles and body position until the robot's points line up with the human's. It also respects joint limits and keeps the robot above the floor.</p>
+          <figure class="research-figure block-diagram diagram-medium">
+            <div class="diagram-scroll" tabindex="0" role="region" aria-label="Stage 2 diagram">
+<svg viewBox="0 0 760 420" role="img" aria-label="Loop: human targets and robot slots form residuals, a constrained solver returns a pose step, the step updates the robot pose, and forward kinematics feeds the next pass">
+<rect class="sf" x="8" y="10" width="196" height="256" rx="8"/><text class="b" x="106" y="34" text-anchor="middle">Targets from human frame</text>
+<g class="bx"><rect x="22" y="48" width="168" height="34" rx="5"/><rect x="22" y="90" width="168" height="34" rx="5"/><rect x="22" y="132" width="168" height="34" rx="5"/><rect x="22" y="174" width="168" height="34" rx="5"/><rect x="22" y="216" width="168" height="34" rx="5"/><rect x="262" y="84" width="166" height="96" rx="6"/><rect x="530" y="312" width="196" height="54" rx="6"/><rect x="250" y="312" width="190" height="54" rx="6"/></g>
+<g text-anchor="middle"><text x="106" y="70">Surface positions</text><text x="106" y="112">Surface normals</text><text x="106" y="154">Self-contact distances</text><text x="106" y="196">Floor contact</text><text x="106" y="238">Object contact</text>
+<text class="b" x="345" y="112">Residuals r</text><text class="m" x="345" y="134">robot minus target,</text><text class="m" x="345" y="152">plus Jacobian J</text><text class="m" x="345" y="170">at 456 slots</text>
+<text class="b" x="628" y="335">Apply step</text><text class="m" x="628" y="354">integrate, clamp joints</text><text class="b" x="345" y="335">Forward kinematics</text><text class="m" x="345" y="354">move robot slots</text></g>
+<rect x="500" y="10" width="252" height="226" rx="8" fill="none" stroke="var(--diagram-blue)" stroke-width="2.4"/><text class="b" x="516" y="36">Constrained step (Clarabel)</text><text class="e" x="516" y="66">min  ½‖r + JΔq‖² + ½μ‖Δq‖²</text><text class="m" x="516" y="96">subject to</text><text x="516" y="120">joint limits</text><text x="516" y="144">no robot slot below the floor</text><text x="516" y="168">joint step ‖Δq‖ at most 0.4 rad</text><text x="516" y="192">no robot-object overlap</text><text class="m" x="516" y="212">(soft; object clips only)</text>
+<path class="ln" marker-end="url(#umr-arrow)" d="M204 132H260"/><path class="ln" marker-end="url(#umr-arrow)" d="M428 132H498"/><text class="m" x="463" y="123" text-anchor="middle">r, J</text><path class="ln" marker-end="url(#umr-arrow)" d="M628 236V310"/><text class="m" x="638" y="278">step Δq</text><path class="ln" marker-end="url(#umr-arrow)" d="M530 339H442"/><text class="m" x="486" y="330" text-anchor="middle">pose q</text><path class="ln" marker-end="url(#umr-arrow)" d="M345 312V182"/><text class="m" x="355" y="252">slots and normals</text><path class="ln" marker-end="url(#umr-arrow)" d="M628 366V404"/><text class="m" x="616" y="396" text-anchor="end">result for this frame, starting pose for the next</text>
+</svg>
+            </div>
+            <figcaption>The loop runs 15 times on the first frame and once on each later frame, because the previous pose is already close.</figcaption>
+          </figure>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Footer ── -->
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <h2>Contact</h2>
+        <p><a href="mailto:minhtran24082003@gmail.com">minhtran24082003@gmail.com</a></p>
+        <p>Hanoi, Vietnam</p>
+      </div>
+      <div class="quiet">
+        <h2>Elsewhere</h2>
+        <ul>
+          <li><a href="../../">Home</a></li>
+          <li><a href="../../#projects">All projects</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>This site</h2>
+        <p>Last updated December 2026.</p>
+        <p>© 2026 Tuan Minh Tran</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../script.js"></script>
+</body>
+</html>
