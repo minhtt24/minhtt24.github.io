@@ -60,9 +60,9 @@
       <a class="back-link" href="../../#publications">← Publications</a>
       <p class="eyebrow">Submitted paper · Control · Medical devices</p>
       <h1 class="hero-name">A Jellyfish-Inspired Soft Hydraulic System with Optimized Compliant Transmission for Programmable Limb Compression</h1>
-      <p class="hero-lede">Three soft, water-driven braces squeeze the leg in a set rhythm, to help keep blood moving in people who cannot walk. I was in charge of the whole control system, which makes each brace press with the chosen force at the right moment.</p>
+      <p class="hero-lede">Three soft, water-driven braces squeeze the leg in a set rhythm, to help keep blood moving in people who cannot walk. I designed the control system that connects the hardware to the phone app, so that each brace presses with the chosen force at the right moment.</p>
       <dl class="service-list">
-        <dt>My role</dt><dd>The whole control system</dd>
+        <dt>My role</dt><dd>Designed the control system, written in C++. It drives the motors, reads the sensors, closes the feedback loops, and talks to the phone app over Bluetooth Low Energy (BLE) to take the user's input. In short, I integrated the hardware with the software people use.</dd>
         <dt>Authors</dt><dd>Dong Anh Khoa To, <strong>Tuan Minh Tran</strong>, Quang Minh Luu, Huu Doanh Nguyen, Hai Khanh Ngo, Duc Tu Vu, Ahmad Hajjar, Sam Altnji, Mai Thanh Thai (corresponding author)</dd>
         <dt>Status</dt><dd>Submitted for publication, not yet peer reviewed</dd>
         <dt>Hardware</dt><dd>ESP32-S3 on a custom circuit board; three 24 V DC motors with encoders, each driving a syringe through a lead screw; a thin-film force sensor in each brace</dd>
@@ -145,6 +145,10 @@
             <li>
               <h3>Timing of the three braces</h3>
               <p>Each brace has its own five-state machine that covers homing, compression, hold and release. None of them blocks the others, so the braces can squeeze together or one after another.</p>
+            </li>
+            <li>
+              <h3>Link to the phone app</h3>
+              <p>The app connects to the controller over BLE. The user picks a mode and one of four force levels (14, 20, 26 or 32 N) and sees the measured force live. The motion itself always runs on the controller, not on the phone.</p>
             </li>
         </ol>
       </div>
