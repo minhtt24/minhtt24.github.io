@@ -41,7 +41,7 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const figures = [...document.querySelectorAll('.research-figure img[src$=".gif"], .pub-thumb img[src$=".gif"]')];
   // Only looping clips that start on their own; videos with controls are left to the viewer.
-  const videos = [...document.querySelectorAll('.research-figure video[autoplay]')];
+  const videos = [...document.querySelectorAll('.research-figure video[autoplay], .demo-thumb video[autoplay]')];
   let paused = store.get('pause-animations') === 'true' || (store.get('pause-animations') === null && reducedMotion.matches);
 
   function updateFigure(img) {

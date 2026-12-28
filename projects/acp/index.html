@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attention-based Contact Planning for Humanoid Mobility · Tuan Minh Tran</title>
+  <meta name="description" content="A humanoid that walks, steps and climbs to a goal with one depth camera: a contact planner picks where the body touches the terrain next, and a tracking policy makes those contacts. Block diagrams of the four training stages.">
+  <meta name="author" content="Tuan Minh Tran">
+  <link rel="canonical" href="https://minhtt24.github.io/projects/acp/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Attention-based Contact Planning for Humanoid Mobility · Tuan Minh Tran">
+  <meta property="og:description" content="A contact planner and a tracking policy that let a humanoid step and climb with one depth camera, trained in four stages.">
+  <meta property="og:url" content="https://minhtt24.github.io/projects/acp/">
+  <meta property="og:image" content="https://minhtt24.github.io/projects/acp/media/acp_course_sim.jpg">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1113" media="(prefers-color-scheme: dark)">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('theme'); } catch (e) {}
+      if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- ── Navigation ── -->
+  <nav class="navbar" aria-label="Main">
+    <div class="container">
+      <a href="../../" class="nav-brand">Tuan Minh Tran</a>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#idea">Idea</a></li>
+        <li><a href="#stage-1">Stage 1</a></li>
+        <li><a href="#stage-2">Stage 2</a></li>
+        <li><a href="#stage-3">Stage 3</a></li>
+        <li><a href="#stage-4">Stage 4</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Dark mode" aria-pressed="false">
+          <svg id="iconSun" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364-.707-.707M6.343 6.343l-.707-.707m12.728 0-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/></svg>
+          <svg id="iconMoon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646z"/></svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main" tabindex="-1">
+
+  <!-- ── Project header ── -->
+  <header class="project-hero" id="overview">
+    <div class="container">
+      <a class="back-link" href="../../#projects">← All projects</a>
+      <p class="eyebrow">Project · Robot learning · Humanoids</p>
+      <h1 class="hero-name">Attention-based Contact Planning for Humanoid Mobility</h1>
+      <p class="hero-lede">A humanoid walks, steps and climbs to a goal using its own body sensors and one depth camera. A planner decides where the body should touch the terrain next, and a tracking policy moves the joints to make those contacts.</p>
+      <dl class="service-list">
+        <dt>Robot</dt><dd>Humanoid with 23 controlled joints, in simulation</dd>
+        <dt>Sensing</dt><dd>Proprioception and one torso depth camera</dd>
+        <dt>Tools</dt><dd>Mjlab, MuJoCo, PPO</dd>
+        <dt>Based on</dt><dd><a href="https://arxiv.org/abs/2610.31608" target="_blank" rel="noopener">Humanoid Mobility via Attention-based Contacts</a>, He et al., 2026</dd>
+        <!-- TODO: add <dt>Role</dt><dd>…</dd> (and collaborators, if any). -->
+        <dt>Year</dt><dd>2026</dd>
+      </dl>
+      <figure class="research-figure wide-figure">
+        <video class="video-course" src="media/acp_course_sim.mp4" poster="media/acp_course_sim.jpg" width="1264" height="528" controls muted loop playsinline preload="none" aria-label="Simulated humanoid crosses a row of long boxes of increasing height, stepping onto the low ones and climbing the high ones with its hands and knees"></video>
+        <figcaption><span class="result-tag">Simulation</span> The Stage 4 policy, using the depth camera, in MuJoCo. Small blue points: what the depth camera sees at that moment. Larger spheres: planned contacts for the feet (blue), hands (orange) and knees (purple). Green: the goal.</figcaption>
+      </figure>
+    </div>
+  </header>
+
+    <!-- ── Idea ── -->
+    <section class="section" id="idea">
+      <div class="container">
+        <h2 class="section-title">The idea</h2>
+        <p>Crossing steps, boxes and stairs is largely a question of where to make contact, so the problem is split in two. A <em>contact planner</em> looks at a height scan of the terrain and predicts where each of nine body parts (feet, knees, hands, elbows and pelvis) should touch next. It uses attention over the scan, so choosing a contact means choosing a point on the terrain. A <em>tracker policy</em> then moves the 23 joints to make those contacts happen.</p>
+        <p>Motion clips are needed only for training. The finished policy is given a goal position and heading, and works out the contacts itself.</p>
+        <p>The method follows <a href="https://arxiv.org/abs/2610.31608" target="_blank" rel="noopener">He et al. (2026)</a>, who train in three stages and build the height scan from a LiDAR map. This version adds a fourth stage, where a network called the Query Reconstructor rebuilds the scan from recent images of a depth camera instead.</p>
+      </div>
+    </section>
+
+    <!-- ── Training ── -->
+    <section class="section" id="training">
+      <div class="container">
+        <h2 class="section-title">Training in four stages</h2>
+        <p>Each stage takes away one thing the robot would not have outside simulation: first the clip's contacts, then the clip itself, then perfect terrain heights.</p>
+        <p>In every diagram the top half runs the robots and the bottom half updates the networks. <b class="diagram-blue">Blue</b> networks learn from reward with PPO, and <b class="diagram-red">red</b> networks learn from labels. Dashed arrows are weight updates, and “new” marks what a stage adds.</p>
+
+        <!-- Block diagrams: inline SVG so they follow the light/dark theme. Styles: .block-diagram in styles.css.
+             The arrowheads (acp-arrow-*) are defined once, in the Stage 1 diagram. -->
+        <article class="stage" id="stage-1">
+          <h3>Stage 1: Follow a motion clip</h3>
+          <p>The tracker gets its goal and contact targets straight from a reference clip. It never sees the clip's motion itself, only where to touch next and where to head.</p>
+          <figure class="research-figure block-diagram">
+            <div class="diagram-scroll" tabindex="0" role="region" aria-label="Stage 1 block diagram">
+<svg viewBox="0 0 1140 664" role="img" aria-label="Stage 1: learn to follow a clip. The clip supplies both the goal and the contact targets. PPO is the only learner."><defs><marker id="acp-arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--ink)"/></marker>
+<marker id="acp-arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--diagram-red)"/></marker>
+<marker id="acp-arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--diagram-blue)"/></marker></defs><path class="div" d="M222 340H1126"/><text class="s" x="222" y="332" text-anchor="start">Act</text><text class="s" x="222" y="360" text-anchor="start">Learn</text><path class="ln" d="M1013 150V16H14V230H32" marker-end="url(#acp-arrow-ink)"/><text x="1003" y="34" text-anchor="end">23 joint actions</text><rect class="G" x="34" y="36" width="170" height="80"/><g text-anchor="middle"><text class="h" x="119.0" y="62">Reference clip</text><text class="sm" x="119.0" y="82">motion, contacts</text><text class="sm" x="119.0" y="101">goal</text></g><rect class="box" x="34" y="165" width="170" height="435"/><g text-anchor="middle"><text class="h" x="119.0" y="368">Simulator</text><text class="sm" x="119.0" y="388">4,096 robots</text><text class="sm" x="119.0" y="408">all follow a clip</text></g><path class="ln" d="M119 116V163" marker-end="url(#acp-arrow-ink)"/><text class="sm" x="130" y="145" text-anchor="start">start pose, motion</text><rect class="B" x="900" y="150" width="226" height="158"/><g text-anchor="middle" class="on"><text class="h" x="1013.0" y="224">Tracker policy</text><text class="sm" x="1013.0" y="244">MLP 512, 256, 128</text></g><path class="ln" d="M204 58H870V175H898" marker-end="url(#acp-arrow-ink)"/><text x="300" y="50" text-anchor="start">goal: clip position 0.5 to 1.5 s ahead</text><path class="ln" d="M204 92H835V205H898" marker-end="url(#acp-arrow-ink)"/><text x="300" y="84" text-anchor="start">9 contact targets: where each body part touches next</text><path class="ln" d="M204 282H898" marker-end="url(#acp-arrow-ink)"/><text x="212" y="302" text-anchor="start">proprioception, last 5 steps</text><path class="ln" d="M204 250H898" marker-end="url(#acp-arrow-ink)"/><text x="300" y="242" text-anchor="start">63 ray-cast heights</text><rect class="G" x="290" y="440" width="300" height="76"/><g text-anchor="middle"><text class="h" x="440.0" y="464">Start point in each clip</text><text class="sm" x="440.0" y="484">5% earlier after a success</text><text class="sm" x="440.0" y="503">5% later after a failure</text></g><circle cx="440" cy="634" r="4" fill="var(--ink)"/><path class="ln" d="M440 634V518" marker-end="url(#acp-arrow-ink)"/><path class="ln" d="M290 478H206" marker-end="url(#acp-arrow-ink)"/><path class="ln dash bl" d="M1013 366V311" marker-end="url(#acp-arrow-blue)"/><rect class="box bl" x="790" y="368" width="336" height="58"/><g text-anchor="middle"><text class="h" x="958.0" y="392">PPO</text><text class="sm" x="958.0" y="412">5 epochs of 8 minibatches</text></g><path class="ln" d="M958 456V428" marker-end="url(#acp-arrow-ink)"/><rect class="B" x="790" y="458" width="336" height="58"/><g text-anchor="middle" class="on"><text class="h" x="958.0" y="482">Critic V_m</text><text class="sm" x="958.0" y="502">353 noise-free inputs</text></g><path class="ln" d="M958 544V518" marker-end="url(#acp-arrow-ink)"/><rect class="G" x="790" y="546" width="336" height="64"/><g text-anchor="middle"><text class="h" x="958.0" y="574">Reward</text><text class="sm" x="958.0" y="594">match the clip's motion and contacts</text></g><path class="ln" d="M119 600V634H958V612" marker-end="url(#acp-arrow-ink)"/><text x="240" y="654" text-anchor="start">recorded states and contacts</text></svg>
+            </div>
+            <figcaption>The clip supplies both the goal and the contact targets. PPO is the only learner.</figcaption>
+          </figure>
+        </article>
+
+        <article class="stage" id="stage-2">
+          <h3>Stage 2: Hand the contacts to a planner</h3>
+          <p>The planner learns from the contacts the tracker really made in successful episodes. The tracker's targets then shift gradually from the clip's to the planner's, so the two improve together.</p>
+          <figure class="research-figure block-diagram">
+            <div class="diagram-scroll" tabindex="0" role="region" aria-label="Stage 2 block diagram">
+<svg viewBox="0 0 1140 664" role="img" aria-label="Stage 2: hand the contacts to a planner. The circle is the random pick. The planner learns from where the tracker actually touched, so the two improve together."><path class="div" d="M222 340H1126"/><text class="s" x="222" y="332" text-anchor="start">Act</text><text class="s" x="222" y="360" text-anchor="start">Learn</text><path class="ln" d="M1013 150V16H14V230H32" marker-end="url(#acp-arrow-ink)"/><text x="1003" y="34" text-anchor="end">23 joint actions</text><rect class="G" x="34" y="36" width="170" height="80"/><g text-anchor="middle"><text class="h" x="119.0" y="62">Reference clip</text><text class="sm" x="119.0" y="82">motion, contacts</text><text class="sm" x="119.0" y="101">goal</text></g><rect class="box" x="34" y="165" width="170" height="435"/><g text-anchor="middle"><text class="h" x="119.0" y="368">Simulator</text><text class="sm" x="119.0" y="388">4,096 robots</text><text class="sm" x="119.0" y="408">all follow a clip</text></g><path class="ln" d="M119 116V163" marker-end="url(#acp-arrow-ink)"/><text class="sm" x="130" y="145" text-anchor="start">start pose, motion</text><rect class="B" x="900" y="150" width="226" height="158"/><g text-anchor="middle" class="on"><text class="h" x="1013.0" y="224">Tracker policy</text><text class="sm" x="1013.0" y="244">MLP 512, 256, 128</text></g><path class="ln" d="M204 58H870V175H898" marker-end="url(#acp-arrow-ink)"/><text x="300" y="50" text-anchor="start">goal: clip position 0.5 to 1.5 s ahead</text><path class="ln" d="M204 92H835V190" marker-end="url(#acp-arrow-ink)"/><text x="300" y="84" text-anchor="start">9 contact targets</text><circle class="box" cx="835" cy="205" r="13"/><path class="ln" d="M829 209L841 201"/><path class="ln" d="M740 205H820" marker-end="url(#acp-arrow-ink)"/><text class="sm" x="780" y="197" text-anchor="middle">9 targets</text><path class="ln" d="M848 205H898" marker-end="url(#acp-arrow-ink)"/><text class="sm" x="824" y="118" text-anchor="end">random pick, every step</text><path class="ln" d="M204 282H898" marker-end="url(#acp-arrow-ink)"/><text x="212" y="302" text-anchor="start">proprioception, last 5 steps</text><path class="ln" d="M204 250H898" marker-end="url(#acp-arrow-ink)"/><text x="300" y="242" text-anchor="start">63 ray-cast heights</text><path class="ln" d="M204 182H558" marker-end="url(#acp-arrow-ink)"/><text x="300" y="174" text-anchor="start">187 ray-cast heights</text><rect class="R" x="560" y="140" width="180" height="84"/><g text-anchor="middle" class="on"><text class="h" x="650.0" y="178">Contact planner</text><text class="sm" x="650.0" y="198">attention over the scan</text></g><rect x="700" y="127" width="46" height="20" rx="10" fill="var(--ink)"/><text class="sm" x="723" y="142" text-anchor="middle" style="fill:var(--paper)">new</text><circle cx="620" cy="58" r="4" fill="var(--ink)"/><path class="ln" d="M620 58V138" marker-end="url(#acp-arrow-ink)"/><circle cx="590" cy="282" r="4" fill="var(--ink)"/><path class="ln" d="M590 282V226" marker-end="url(#acp-arrow-ink)"/><path class="ln dash rl" d="M650 366V227" marker-end="url(#acp-arrow-red)"/><rect class="box rl" x="560" y="368" width="180" height="58"/><g text-anchor="middle"><text class="h" x="650.0" y="392">Hindsight labels</text><text class="sm" x="650.0" y="412">10 updates</text></g><rect x="700" y="355" width="46" height="20" rx="10" fill="var(--ink)"/><text class="sm" x="723" y="370" text-anchor="middle" style="fill:var(--paper)">new</text><path class="ln" d="M650 456V428" marker-end="url(#acp-arrow-ink)"/><rect class="G" x="560" y="458" width="180" height="58"/><g text-anchor="middle"><text class="h" x="650.0" y="482">Episode recorder</text><text class="sm" x="650.0" y="502">successful clips</text></g><rect x="700" y="445" width="46" height="20" rx="10" fill="var(--ink)"/><text class="sm" x="723" y="460" text-anchor="middle" style="fill:var(--paper)">new</text><circle cx="650" cy="634" r="4" fill="var(--ink)"/><path class="ln" d="M650 634V518" marker-end="url(#acp-arrow-ink)"/><path class="ln dash bl" d="M1013 366V311" marker-end="url(#acp-arrow-blue)"/><rect class="box bl" x="790" y="368" width="336" height="58"/><g text-anchor="middle"><text class="h" x="958.0" y="392">PPO</text><text class="sm" x="958.0" y="412">5 epochs of 8 minibatches</text></g><path class="ln" d="M958 456V428" marker-end="url(#acp-arrow-ink)"/><rect class="B" x="790" y="458" width="336" height="58"/><g text-anchor="middle" class="on"><text class="h" x="958.0" y="482">Critic V_m</text><text class="sm" x="958.0" y="502">353 noise-free inputs</text></g><path class="ln" d="M958 544V518" marker-end="url(#acp-arrow-ink)"/><rect class="G" x="790" y="546" width="336" height="64"/><g text-anchor="middle"><text class="h" x="958.0" y="564">Reward</text><text class="sm" x="958.0" y="584">match the clip's motion</text><text class="sm" x="958.0" y="603">its contacts fade out, planned ones fade in</text></g><path class="ln" d="M119 600V634H958V612" marker-end="url(#acp-arrow-ink)"/><text x="240" y="654" text-anchor="start">recorded states and contacts</text></svg>
+            </div>
+            <figcaption>The circle is a random pick, at every step, between the clip's targets and the planner's.</figcaption>
+          </figure>
+        </article>
+
+        <article class="stage" id="stage-3">
+          <h3>Stage 3: Reach goals without a clip</h3>
+          <p>The clip's contact targets are gone. Half of the robots still follow a clip, which keeps the motion natural. The other half get only a goal and are rewarded for reaching it. Each half has its own critic because the rewards are so different.</p>
+          <figure class="research-figure block-diagram">
+            <div class="diagram-scroll" tabindex="0" role="region" aria-label="Stage 3 block diagram">
+<svg viewBox="0 0 1140 664" role="img" aria-label="Stage 3: reach goals without a clip. For the first 500 iterations the goal half trains only its new critic V_fs, not the tracker."><path class="div" d="M222 340H1126"/><text class="s" x="222" y="332" text-anchor="start">Act</text><text class="s" x="222" y="360" text-anchor="start">Learn</text><path class="ln" d="M1013 150V16H14V230H32" marker-end="url(#acp-arrow-ink)"/><text x="1003" y="34" text-anchor="end">23 joint actions</text><rect class="G" x="34" y="36" width="170" height="80"/><g text-anchor="middle"><text class="h" x="119.0" y="62">Reference clip</text><text class="sm" x="119.0" y="82">start pose, goal</text><text class="sm" x="119.0" y="101">motion for one half</text></g><rect class="box" x="34" y="165" width="170" height="435"/><g text-anchor="middle"><text class="h" x="119.0" y="359">Simulator</text><text class="sm" x="119.0" y="379">4,096 robots</text><text class="sm" x="119.0" y="398">half follow a clip</text><text class="sm" x="119.0" y="417">half reach a goal</text></g><path class="ln" d="M119 116V163" marker-end="url(#acp-arrow-ink)"/><text class="sm" x="130" y="145" text-anchor="start">start pose, motion</text><rect class="B" x="900" y="150" width="226" height="158"/><g text-anchor="middle" class="on"><text class="h" x="1013.0" y="224">Tracker policy</text><text class="sm" x="1013.0" y="244">MLP 512, 256, 128</text></g><path class="ln" d="M204 58H870V175H898" marker-end="url(#acp-arrow-ink)"/><text x="300" y="50" text-anchor="start">goal: just ahead on the clip, or its end</text><path class="ln" d="M740 205H898" marker-end="url(#acp-arrow-ink)"/><text x="805" y="197" text-anchor="middle">9 targets</text><path class="ln" d="M204 282H898" marker-end="url(#acp-arrow-ink)"/><text x="212" y="302" text-anchor="start">proprioception, last 5 steps</text><path class="ln" d="M204 250H898" marker-end="url(#acp-arrow-ink)"/><text x="300" y="242" text-anchor="start">63 ray-cast heights</text><path class="ln" d="M204 182H558" marker-end="url(#acp-arrow-ink)"/><text x="300" y="174" text-anchor="start">187 ray-cast heights</text><rect class="R" x="560" y="140" width="180" height="84"/><g text-anchor="middle" class="on"><text class="h" x="650.0" y="178">Contact planner</text><text class="sm" x="650.0" y="198">attention over the scan</text></g><circle cx="620" cy="58" r="4" fill="var(--ink)"/><path class="ln" d="M620 58V138" marker-end="url(#acp-arrow-ink)"/><circle cx="590" cy="282" r="4" fill="var(--ink)"/><path class="ln" d="M590 282V226" marker-end="url(#acp-arrow-ink)"/><path class="ln dash rl" d="M650 366V227" marker-end="url(#acp-arrow-red)"/><rect class="box rl" x="560" y="368" width="180" height="58"/><g text-anchor="middle"><text class="h" x="650.0" y="392">Hindsight labels</text><text class="sm" x="650.0" y="412">10 updates</text></g><path class="ln" d="M650 456V428" marker-end="url(#acp-arrow-ink)"/><rect class="G" x="560" y="458" width="180" height="58"/><g text-anchor="middle"><text class="h" x="650.0" y="482">Episode recorder</text><text class="sm" x="650.0" y="502">successes of both halves</text></g><circle cx="650" cy="634" r="4" fill="var(--ink)"/><path class="ln" d="M650 634V518" marker-end="url(#acp-arrow-ink)"/><path class="ln dash bl" d="M1013 366V311" marker-end="url(#acp-arrow-blue)"/><rect class="box bl" x="790" y="368" width="336" height="58"/><g text-anchor="middle"><text class="h" x="958.0" y="392">PPO</text><text class="sm" x="958.0" y="412">advantages normalised within each half</text></g><path class="ln" d="M871 456V428" marker-end="url(#acp-arrow-ink)"/><rect class="B" x="790" y="458" width="162" height="58"/><g text-anchor="middle" class="on"><text class="h" x="871.0" y="482">Critic V_m</text><text class="sm" x="871.0" y="502">353 clean inputs</text></g><path class="ln" d="M871 538V518" marker-end="url(#acp-arrow-ink)"/><rect class="G" x="790" y="540" width="162" height="72"/><g text-anchor="middle"><text class="h" x="871.0" y="562">Reward: clip half</text><text class="sm" x="871.0" y="582">match the motion</text><text class="sm" x="871.0" y="601">reach planned contacts</text></g><path class="ln" d="M1045 456V428" marker-end="url(#acp-arrow-ink)"/><rect class="B" x="964" y="458" width="162" height="58"/><g text-anchor="middle" class="on"><text class="h" x="1045.0" y="482">Critic V_fs</text><text class="sm" x="1045.0" y="502">298 clean inputs</text></g><rect x="1086" y="445" width="46" height="20" rx="10" fill="var(--ink)"/><text class="sm" x="1109" y="460" text-anchor="middle" style="fill:var(--paper)">new</text><path class="ln" d="M1045 538V518" marker-end="url(#acp-arrow-ink)"/><rect class="G" x="964" y="540" width="162" height="72"/><g text-anchor="middle"><text class="h" x="1045.0" y="562">Reward: goal half</text><text class="sm" x="1045.0" y="582">move to goal, stand</text><text class="sm" x="1045.0" y="601">reach planned contacts</text></g><rect x="1086" y="519" width="46" height="20" rx="10" fill="var(--ink)"/><text class="sm" x="1109" y="534" text-anchor="middle" style="fill:var(--paper)">new</text><circle cx="871" cy="634" r="4" fill="var(--ink)"/><path class="ln" d="M871 634V614" marker-end="url(#acp-arrow-ink)"/><path class="ln" d="M119 600V634H1045V614" marker-end="url(#acp-arrow-ink)"/><text x="240" y="654" text-anchor="start">recorded states and contacts</text></svg>
+            </div>
+            <figcaption>The planner now learns from successful episodes of both halves.</figcaption>
+          </figure>
+        </article>
+
+        <article class="stage" id="stage-4">
+          <h3>Stage 4: See with the depth camera</h3>
+          <p>The Query Reconstructor turns recent depth images into the same height scans the planner and tracker already use. It is trained offline first, then gradually takes over from the simulator's ray casts.</p>
+          <figure class="research-figure block-diagram">
+            <div class="diagram-scroll" tabindex="0" role="region" aria-label="Stage 4 block diagram">
+<svg viewBox="0 0 1140 664" role="img" aria-label="Stage 4: replace ray casts with the depth camera. The three updates run in order: PPO, planner, Query Reconstructor. True ray casts are still used by the critics and as labels, but nothing that runs on the robot needs them after the handover."><path class="div" d="M222 340H1126"/><text class="s" x="222" y="332" text-anchor="start">Act</text><text class="s" x="222" y="360" text-anchor="start">Learn</text><path class="ln" d="M1013 150V16H14V230H32" marker-end="url(#acp-arrow-ink)"/><text x="1003" y="34" text-anchor="end">23 joint actions</text><rect class="G" x="34" y="36" width="170" height="80"/><g text-anchor="middle"><text class="h" x="119.0" y="62">Reference clip</text><text class="sm" x="119.0" y="82">start pose, goal</text><text class="sm" x="119.0" y="101">motion for one half</text></g><rect class="box" x="34" y="165" width="170" height="435"/><g text-anchor="middle"><text class="h" x="119.0" y="350">Simulator</text><text class="sm" x="119.0" y="370">4,096 robots</text><text class="sm" x="119.0" y="388">half follow a clip</text><text class="sm" x="119.0" y="408">half reach a goal</text><text class="sm" x="119.0" y="426">torso depth camera</text></g><path class="ln" d="M119 116V163" marker-end="url(#acp-arrow-ink)"/><text class="sm" x="130" y="145" text-anchor="start">start pose, motion</text><rect class="B" x="900" y="150" width="226" height="158"/><g text-anchor="middle" class="on"><text class="h" x="1013.0" y="224">Tracker policy</text><text class="sm" x="1013.0" y="244">MLP 512, 256, 128</text></g><path class="ln" d="M204 58H870V175H898" marker-end="url(#acp-arrow-ink)"/><text x="300" y="50" text-anchor="start">goal: just ahead on the clip, or its end</text><path class="ln" d="M740 205H898" marker-end="url(#acp-arrow-ink)"/><text x="805" y="197" text-anchor="middle">9 targets</text><path class="ln" d="M204 282H898" marker-end="url(#acp-arrow-ink)"/><text x="212" y="302" text-anchor="start">proprioception</text><rect class="R" x="560" y="140" width="180" height="84"/><g text-anchor="middle" class="on"><text class="h" x="650.0" y="178">Contact planner</text><text class="sm" x="650.0" y="198">attention over the scan</text></g><circle cx="620" cy="58" r="4" fill="var(--ink)"/><path class="ln" d="M620 58V138" marker-end="url(#acp-arrow-ink)"/><circle cx="590" cy="282" r="4" fill="var(--ink)"/><path class="ln" d="M590 282V226" marker-end="url(#acp-arrow-ink)"/><path class="ln dash rl" d="M650 366V227" marker-end="url(#acp-arrow-red)"/><rect class="box rl" x="560" y="368" width="180" height="58"/><g text-anchor="middle"><text class="h" x="650.0" y="392">Hindsight labels</text><text class="sm" x="650.0" y="412">10 updates</text></g><path class="ln" d="M650 456V428" marker-end="url(#acp-arrow-ink)"/><rect class="G" x="560" y="458" width="180" height="58"/><g text-anchor="middle"><text class="h" x="650.0" y="482">Episode recorder</text><text class="sm" x="650.0" y="502">successes of both halves</text></g><circle cx="650" cy="634" r="4" fill="var(--ink)"/><path class="ln" d="M650 634V518" marker-end="url(#acp-arrow-ink)"/><rect class="R" x="290" y="140" width="180" height="84"/><g text-anchor="middle" class="on"><text class="h" x="380.0" y="178">Query Reconstructor</text><text class="sm" x="380.0" y="198">depth history to heights</text></g><rect x="430" y="127" width="46" height="20" rx="10" fill="var(--ink)"/><text class="sm" x="453" y="142" text-anchor="middle" style="fill:var(--paper)">new</text><path class="ln" d="M204 182H288" marker-end="url(#acp-arrow-ink)"/><text x="246" y="174" text-anchor="middle">depth</text><circle class="box" cx="515" cy="182" r="13"/><path class="ln" d="M509 186L521 178"/><path class="ln" d="M470 182H502"/><path class="ln" d="M528 182H558" marker-end="url(#acp-arrow-ink)"/><text class="sm" x="515" y="160" text-anchor="middle">187 heights</text><path class="ln" d="M204 250H515V197" marker-end="url(#acp-arrow-ink)"/><text class="sm" x="212" y="242" text-anchor="start">ray casts</text><circle cx="541" cy="182" r="4" fill="var(--ink)"/><path class="ln" d="M541 182V250H898" marker-end="url(#acp-arrow-ink)"/><text x="700" y="242" text-anchor="start">63 heights</text><circle cx="335" cy="282" r="4" fill="var(--ink)"/><path class="ln" d="M335 282V226" marker-end="url(#acp-arrow-ink)"/><path class="ln dash rl" d="M405 366V227" marker-end="url(#acp-arrow-red)"/><rect class="box rl" x="290" y="368" width="180" height="58"/><g text-anchor="middle"><text class="h" x="380.0" y="392">Height regression</text><text class="sm" x="380.0" y="412">8 updates</text></g><rect x="430" y="355" width="46" height="20" rx="10" fill="var(--ink)"/><text class="sm" x="453" y="370" text-anchor="middle" style="fill:var(--paper)">new</text><path class="ln" d="M380 456V428" marker-end="url(#acp-arrow-ink)"/><rect class="G" x="290" y="458" width="180" height="58"/><g text-anchor="middle"><text class="h" x="380.0" y="482">Sample buffer</text><text class="sm" x="380.0" y="502">true ray-cast heights</text></g><rect x="430" y="445" width="46" height="20" rx="10" fill="var(--ink)"/><text class="sm" x="453" y="460" text-anchor="middle" style="fill:var(--paper)">new</text><circle cx="380" cy="634" r="4" fill="var(--ink)"/><path class="ln" d="M380 634V518" marker-end="url(#acp-arrow-ink)"/><path class="ln dash bl" d="M1013 366V311" marker-end="url(#acp-arrow-blue)"/><rect class="box bl" x="790" y="368" width="336" height="58"/><g text-anchor="middle"><text class="h" x="958.0" y="392">PPO</text><text class="sm" x="958.0" y="412">advantages normalised within each half</text></g><path class="ln" d="M871 456V428" marker-end="url(#acp-arrow-ink)"/><rect class="B" x="790" y="458" width="162" height="58"/><g text-anchor="middle" class="on"><text class="h" x="871.0" y="482">Critic V_m</text><text class="sm" x="871.0" y="502">353 clean inputs</text></g><path class="ln" d="M871 538V518" marker-end="url(#acp-arrow-ink)"/><rect class="G" x="790" y="540" width="162" height="72"/><g text-anchor="middle"><text class="h" x="871.0" y="562">Reward: clip half</text><text class="sm" x="871.0" y="582">match the motion</text><text class="sm" x="871.0" y="601">reach planned contacts</text></g><path class="ln" d="M1045 456V428" marker-end="url(#acp-arrow-ink)"/><rect class="B" x="964" y="458" width="162" height="58"/><g text-anchor="middle" class="on"><text class="h" x="1045.0" y="482">Critic V_fs</text><text class="sm" x="1045.0" y="502">298 clean inputs</text></g><path class="ln" d="M1045 538V518" marker-end="url(#acp-arrow-ink)"/><rect class="G" x="964" y="540" width="162" height="72"/><g text-anchor="middle"><text class="h" x="1045.0" y="562">Reward: goal half</text><text class="sm" x="1045.0" y="582">move to goal, stand</text><text class="sm" x="1045.0" y="601">reach planned contacts</text></g><circle cx="871" cy="634" r="4" fill="var(--ink)"/><path class="ln" d="M871 634V614" marker-end="url(#acp-arrow-ink)"/><path class="ln" d="M119 600V634H1045V614" marker-end="url(#acp-arrow-ink)"/><text x="240" y="654" text-anchor="start">recorded states and contacts</text></svg>
+            </div>
+            <figcaption>True terrain heights are still used in training, by the critics and as labels, but the final policy does not need them.</figcaption>
+          </figure>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Footer ── -->
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <h2>Contact</h2>
+        <p><a href="mailto:minhtran24082003@gmail.com">minhtran24082003@gmail.com</a></p>
+        <p>Hanoi, Vietnam</p>
+      </div>
+      <div class="quiet">
+        <h2>Elsewhere</h2>
+        <ul>
+          <li><a href="../../">Home</a></li>
+          <li><a href="../../#projects">All projects</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>This site</h2>
+        <p>Last updated December 2026.</p>
+        <p>© 2026 Tuan Minh Tran</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../script.js"></script>
+</body>
+</html>
